@@ -1,6 +1,6 @@
 # 🚀 Guía de Despliegue en cPanel · Calculadora Capybaras Digitales
 
-Esta guía detalla los pasos para publicar la aplicación en tu servidor cPanel bajo el dominio **`http://calculadora.capybarasdigitales.com`**.
+Esta guía detalla los pasos para publicar la aplicación en tu servidor cPanel bajo el dominio **`https://calculadora.capybarasdigitales.com`**.
 
 ---
 
@@ -8,10 +8,10 @@ Esta guía detalla los pasos para publicar la aplicación en tu servidor cPanel 
 
 | Parámetro | Valor de Producción |
 | :--- | :--- |
-| **URL del Sistema** | `http://calculadora.capybarasdigitales.com` |
+| **URL del Sistema** | `https://calculadora.capybarasdigitales.com` |
 | **Base de Datos** | `capybara_calculadora` |
-| **Usuario BD** | `capybara_master` |
-| **Contraseña BD** | `"#Sophia*01"` *(Nota: entre comillas dobles en el .env por el carácter `#`)* |
+| **Usuario BD** | `capybara_master` *(o el usuario asignado en cPanel)* |
+| **Contraseña BD** | Configurar en `.env` *(entre comillas dobles si contiene `#`)* |
 | **Zona Horaria** | `America/Caracas` |
 | **PHP Requerido** | PHP 8.2 o PHP 8.3 (Recomendado en cPanel: PHP 8.3) |
 
@@ -43,7 +43,7 @@ Esta guía detalla los pasos para publicar la aplicación en tu servidor cPanel 
 ### Paso B: Base de Datos MySQL en cPanel
 1. Ve a **cPanel > Bases de Datos MySQL**.
 2. Crea la base de datos: `capybara_calculadora` *(o con el prefijo de tu cPanel, ej: `usuario_capybara_calculadora`)*.
-3. Crea el usuario: `capybara_master` con la clave `#Sophia*01`.
+3. Crea el usuario: `capybara_master` con una contraseña segura generada para producción.
 4. Asocia el usuario a la base de datos y marca **TODOS LOS PRIVILEGIOS**.
 5. Ve a **phpMyAdmin > Selecciona la base de datos > Pestaña Importar** y sube el archivo `capybara_calculadora.sql` que dejamos en el proyecto (o corre `php artisan migrate --force`).
 

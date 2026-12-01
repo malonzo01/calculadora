@@ -4,19 +4,27 @@
 
 ## Información General
 - **Nombre:** Calculadora de Automatización WhatsApp
-- **Desarrollador:** Capybaras Digitales (https://capybarasdigitales.com)
-- **URL Oficial:** http://calculadora.capybarasdigitales.com
-- **Moneda Base:** Dólares Americanos ($ USD) y Bolívares (VES) sincronizados diariamente con la Tasa Oficial del Banco Central de Venezuela (BCV).
+- **Desarrollador:** Capybaras Digitales C.A. (https://capybarasdigitales.com)
+- **URL Oficial:** https://calculadora.capybarasdigitales.com/
+- **Políticas de Privacidad:** https://calculadora.capybarasdigitales.com/politicas-de-privacidad
+- **Contacto Directo:** +58 424-4582245 (WhatsApp: https://wa.me/584244582245)
+- **Moneda Base:** Dólares Americanos ($ USD) y Bolívares (VES) sincronizados con la Tasa Oficial del Banco Central de Venezuela (https://www.bcv.org.ve).
+
+## Metodología y Tarifas de Referencia (Meta WhatsApp Cloud API)
+- **Mensajes de Servicio:** Primeros 1.000 mensajes salientes gratuitos por mes; USD $0,026 por mensaje adicional.
+- **Mensajes de Marketing:** USD $0,0618 por mensaje saliente de campaña.
+- **Costo Laboral Manual:** Calculado sobre 19,67 días hábiles al mes (236/12) por horas diarias dedicadas, cantidad de personas y costo por hora en USD.
+- **Fuga de Ventas:** Conversaciones mensuales sin respuesta a tiempo multiplicadas por tasa de conversión estimada y ticket promedio en USD.
 
 ## ¿Qué Calcula esta Herramienta?
 1. **Costo de Mano de Obra Manual:** Cuánto paga la empresa en horas/hombre por responder chats repetitivos.
-2. **Costo de Mensajería Oficial de Meta:** Tarifas de conversaciones de Marketing, Utilidad, Autenticación y Servicio de WhatsApp Cloud API.
+2. **Costo de Mensajería Oficial de Meta:** Tarifas de conversaciones de Marketing y Servicio de WhatsApp Cloud API.
 3. **Fuga de Clientes por Inasistencia / Demora:** Dinero que se pierde cuando un prospecto cotiza y nadie le responde en los primeros 5 a 15 minutos (típicamente entre 25% y 40% de fuga).
 4. **Ventas Necesarias para Recuperar la Inversión:** Cuántas ventas recuperadas al mes se requieren para que el sistema de IA se pague solo (en la mayoría de los casos basta con 1 o 2 ventas).
 
 ## Presets Especializados
 - **Odontología / Clínicas Dentales:** Calibrado con 35 conversaciones/día, ticket promedio de $45 USD y 30% fuga. Enlaza directamente al software especializado CapyDental (https://crm.capybarasdigitales.com).
-- **Comercio Local:** Ticket promedio de $25 USD.
-- **Servicios / B2B:** Ticket promedio de $150 USD.
-- **E-Commerce:** Ticket promedio de $45 USD con alto volumen.
-- **Salud y Consultas:** Ticket promedio de $20 USD.
+- **Comercio Local:** 25 conversaciones/día, ticket promedio de $25 USD.
+- **Servicios / B2B:** 15 conversaciones/día, ticket promedio de $150 USD.
+- **E-Commerce:** 120 conversaciones/día, ticket promedio de $45 USD.
+- **Salud y Consultas:** 60 conversaciones/día, ticket promedio de $20 USD.

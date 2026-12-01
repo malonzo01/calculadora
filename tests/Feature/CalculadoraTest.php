@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Simulacion;
 use App\Services\BcvExchangeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Volt\Volt;
 use Tests\TestCase;
 
@@ -115,5 +116,75 @@ class CalculadoraTest extends TestCase
             'email' => 'carlos@test.com',
             'nombre' => 'Carlos Test',
         ]);
+    }
+
+    public function test_rutas_duplicadas_redirigen_con_301_a_urls_canonicas(): void
+    {
+        $this->get('/calculadora')->assertRedirect('/');
+        $this->get('/calculadora')->assertStatus(301);
+
+        $this->get('/privacidad')->assertRedirect('/politicas-de-privacidad');
+        $this->get('/privacidad')->assertStatus(301);
+    }
+
+    public function test_cabeceras_de_seguridad_y_metadatos_seo_geo_en_home_y_privacidad(): void
+    {
+        $home = $this->get('/?preset=dental');
+        $home->assertStatus(200)
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+            ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')
+            ->assertHeader('Content-Security-Policy')
+            ->assertSee('<link rel="canonical" href="'.route('calculadora.home').'">', false)
+            ->assertSee('WebApplication', false)
+            ->assertSee('FAQPage', false)
+            ->assertSee('¿Por qué atender a mano cuesta más que automatizar con Capybaras Digitales?', false);
+
+        $privacy = $this->get('/politicas-de-privacidad');
+        $privacy->assertStatus(200)
+            ->assertSee('<title>Políticas de Privacidad y Protección de Datos | Capybaras Digitales C.A.</title>', false)
+            ->assertSee('<link rel="canonical" href="'.route('politicas.privacidad').'">', false)
+            ->assertDontSee('FAQPage')
+            ->assertDontSee('WebApplication');
+    }
+
+    public function test_validacion_y_rate_limiting_en_guardar_simulacion_y_pdf(): void
+    {
+        Volt::test('calculadora')
+            ->set('convDia', -5)
+            ->set('sinResponder', 150)
+            ->call('guardarSimulacion')
+            ->assertHasErrors(['convDia', 'sinResponder']);
+
+        Volt::test('calculadora')
+            ->set('email', 'no-es-un-email')
+            ->set('whatsapp', '<script>alert(1)</script>')
+            ->call('descargarPdf')
+            ->assertHasErrors(['email', 'whatsapp']);
+
+        RateLimiter::clear('sim-save:127.0.0.1');
+
+        for ($i = 0; $i < 15; $i++) {
+            Volt::test('calculadora')
+                ->call('guardarSimulacion')
+                ->assertSet('guardadoExitoso', true);
+        }
+
+        Volt::test('calculadora')
+            ->call('guardarSimulacion')
+            ->assertSet('guardadoExitoso', false);
+    }
+
+    public function test_archivos_publicos_sensibles_eliminados_y_robots_permite_build(): void
+    {
+        $this->assertFileDoesNotExist(public_path('cpanel_fix.php'));
+        $this->assertFileDoesNotExist(public_path('calculadora-cpanel.zip'));
+
+        $robots = file_get_contents(public_path('robots.txt'));
+        $this->assertIsString($robots);
+        $this->assertStringNotContainsString('Disallow: /build/', $robots);
+        $this->assertStringContainsString('https://calculadora.capybarasdigitales.com/sitemap.xml', $robots);
     }
 }

@@ -1,5 +1,35 @@
 @extends('layouts.app')
 
+@section('title', 'Políticas de Privacidad y Protección de Datos | Capybaras Digitales C.A.')
+@section('meta_description', 'Conoce cómo Capybaras Digitales C.A. protege los datos personales suministrados en la Calculadora de Costos y Retorno de WhatsApp, su finalidad, seguridad y derechos del titular.')
+@section('canonical', route('politicas.privacidad'))
+
+@push('head')
+@php
+    $privacySchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebPage',
+        '@id' => route('politicas.privacidad') . '#webpage',
+        'url' => route('politicas.privacidad'),
+        'name' => 'Políticas de Privacidad y Protección de Datos | Capybaras Digitales C.A.',
+        'inLanguage' => 'es-VE',
+        'isPartOf' => [
+            '@type' => 'WebSite',
+            '@id' => route('calculadora.home') . '#website',
+            'url' => route('calculadora.home'),
+            'name' => 'Calculadora de Costos WhatsApp API · Capybaras Digitales C.A.',
+        ],
+        'publisher' => [
+            '@type' => 'Organization',
+            'name' => 'Capybaras Digitales C.A.',
+            'url' => 'https://capybarasdigitales.com',
+            'telephone' => '+584244582245',
+        ],
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($privacySchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
+
 @section('content')
 <div class="max-w-4xl mx-auto space-y-8 py-6">
     <!-- Encabezado de la página -->
@@ -124,7 +154,7 @@
                 ¿Tenés dudas sobre cómo protegemos tu información? Escribinos directamente a nuestro equipo.
             </p>
             <a href="https://wa.me/584244582245?text=Hola%20Capybaras%20Digitales,%20tengo%20una%20consulta%20sobre%20sus%20políticas%20de%20privacidad" 
-               target="_blank" 
+               target="_blank" rel="noopener noreferrer"
                class="px-5 py-2.5 rounded-xl font-bold text-xs bg-[#33521c] hover:bg-[#4a6b32] text-white transition-all shadow-xs">
                 Contactar Privacidad
             </a>

@@ -13,7 +13,64 @@ class Simulacion extends Model
 
     protected $table = 'simulaciones';
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'uuid',
+        'conv_dia',
+        'msj_por_conv',
+        'personas',
+        'horas_dia',
+        'ticket_usd',
+        'costo_hora_usd',
+        'sin_responder',
+        'msj_marketing',
+        'conversion',
+        'tasa_bcv',
+        'conv_mes',
+        'msj_servicio',
+        'gratis',
+        'pagos',
+        'usd_servicio',
+        'usd_marketing',
+        'meta_usd',
+        'horas_mes',
+        'a_mano_usd',
+        'sin_resp',
+        'ventas_perdidas',
+        'escape_usd',
+        'pct_vs_mano',
+        'pct_vs_escape',
+        'ventas_para_pagarla',
+        'meta_bs',
+        'a_mano_bs',
+        'escape_bs',
+        'nombre',
+        'email',
+        'whatsapp',
+        'empresa',
+        'ip_address',
+        'user_agent',
+        'informe_descargado_at',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'conv_dia' => 'integer',
+            'msj_por_conv' => 'integer',
+            'personas' => 'integer',
+            'horas_dia' => 'float',
+            'ticket_usd' => 'float',
+            'costo_hora_usd' => 'float',
+            'sin_responder' => 'integer',
+            'msj_marketing' => 'integer',
+            'conversion' => 'float',
+            'tasa_bcv' => 'float',
+            'informe_descargado_at' => 'datetime',
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -38,7 +95,7 @@ class Simulacion extends Model
         $sinResponder = (float) ($datos['sin_responder'] ?? 30);
         $msjMarketing = (int) ($datos['msj_marketing'] ?? 0);
         $conversion = (float) ($datos['conversion'] ?? 8.0);
-        
+
         // Tasa BCV (si no se especifica, se toma la automatizada del servicio)
         $tasaBCV = (float) ($datos['tasa_bcv'] ?? 0);
         if ($tasaBCV <= 0) {

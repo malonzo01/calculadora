@@ -1,19 +1,22 @@
 <!DOCTYPE html>
 <html lang="es" class="h-full">
 
+@php
+    $pageTitle = $title ?? (trim(\Illuminate\Support\Facades\View::getSection('title', '')) ?: 'Calculadora de Costos WhatsApp API & Retorno | Capybaras Digitales Venezuela');
+    $pageDescription = $metaDescription ?? (trim(\Illuminate\Support\Facades\View::getSection('meta_description', '')) ?: 'Calculá en $ USD y Bolívares con tasa oficial del BCV cuánto te cuesta atender WhatsApp a mano, las tarifas oficiales de Meta WhatsApp Cloud API y cuánto dinero recuperás al automatizar.');
+    $pageCanonical = $canonical ?? (trim(\Illuminate\Support\Facades\View::getSection('canonical', '')) ?: route('calculadora.home'));
+@endphp
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $title ?? 'Calculadora de Costos WhatsApp API & Retorno | Capybaras Digitales Venezuela' }}</title>
-    <meta name="description"
-        content="Calculá en $ USD y Bolívares con tasa oficial del BCV cuánto te cuesta atender WhatsApp a mano, las tarifas oficiales de Meta WhatsApp Cloud API y cuánto dinero recuperás al automatizar.">
-    <meta name="keywords"
-        content="calculadora whatsapp, precios whatsapp api venezuela, tarifas whatsapp cloud api, tasa bcv whatsapp, automatizacion whatsapp venezuela, crm whatsapp caracas, capybaras digitales">
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDescription }}">
     <meta name="author" content="Capybaras Digitales C.A.">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="canonical" href="{{ $pageCanonical }}">
 
     <!-- GEO Optimization (Geotargeting Venezuela & LatAm) -->
     <meta name="geo.region" content="VE">
@@ -25,10 +28,9 @@
     <!-- Open Graph / Redes Sociales -->
     <meta property="og:locale" content="es_VE">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Calculadora de Costos WhatsApp API & Retorno · Capybaras Digitales">
-    <meta property="og:description"
-        content="Calculá en $ USD y Bolívares (tasa oficial BCV) el costo oficial de Meta, cuánto te cuesta atender a mano y la plata que se te escapa.">
-    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ $pageCanonical }}">
     <meta property="og:site_name" content="Capybaras Digitales C.A.">
     <meta property="og:image" content="{{ asset('images/logo.png') }}">
     <meta property="og:image:width" content="500">
@@ -37,9 +39,8 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Calculadora de Costos WhatsApp API & Retorno · Capybaras Digitales">
-    <meta name="twitter:description"
-        content="Calculá en $ USD y Bolívares a tasa oficial BCV el costo real de WhatsApp para tu negocio.">
+    <meta name="twitter:title" content="{{ $pageTitle }}">
+    <meta name="twitter:description" content="{{ $pageDescription }}">
     <meta name="twitter:image" content="{{ asset('images/logo.png') }}">
 
     <!-- Favicon -->
@@ -58,77 +59,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 
-    <!-- Schema.org JSON-LD (GEO & Generative Engine Optimization) -->
-    <script type="application/ld+json">
-    {
-      "@@context": "https://schema.org",
-      "@@graph": [
-        {
-          "@type": "WebApplication",
-          "@id": "http://calculadora.capybarasdigitales.com/#webapp",
-          "name": "Calculadora de Costos WhatsApp API & Retorno Financiero",
-          "url": "http://calculadora.capybarasdigitales.com/",
-          "applicationCategory": "BusinessApplication",
-          "operatingSystem": "All",
-          "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD"
-          },
-          "description": "Herramienta online para estimar costos de WhatsApp Cloud API oficial de Meta en USD y Bolívares con tasa oficial del Banco Central de Venezuela (BCV), costo laboral y retorno de inversión."
-        },
-        {
-          "@type": "LocalBusiness",
-          "@id": "http://calculadora.capybarasdigitales.com/#organization",
-          "name": "Capybaras Digitales C.A.",
-          "url": "http://calculadora.capybarasdigitales.com/",
-          "logo": "{{ asset('images/logo.png') }}",
-          "image": "{{ asset('images/logo.png') }}",
-          "description": "Agencia especializada en Marketing Digital, Desarrollo Web y Automatización con Inteligencia Artificial y WhatsApp en Venezuela.",
-          "telephone": "+584244582245",
-          "address": {
-            "@type": "PostalAddress",
-            "addressCountry": "VE",
-            "addressLocality": "Caracas"
-          },
-          "areaServed": [
-            { "@type": "Country", "name": "Venezuela" },
-            { "@type": "Continent", "name": "Latin America" }
-          ]
-        },
-        {
-          "@type": "FAQPage",
-          "@id": "http://calculadora.capybarasdigitales.com/#faq",
-          "mainEntity": [
-            {
-              "@type": "Question",
-              "name": "¿Cuánto cuesta realmente enviar mensajes por WhatsApp Cloud API en Venezuela?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Los primeros 1.000 mensajes de servicio salientes de cada mes son 100% gratuitos. A partir de allí, Meta cobra USD $0,026 por mensaje de servicio y USD $0,0618 por mensaje de marketing, calculados en Bolívares a la tasa oficial del Banco Central de Venezuela (BCV)."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "¿Cómo se actualiza la tasa del Banco Central de Venezuela (BCV)?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "La calculadora de Capybaras Digitales sincroniza automáticamente la cotización oficial del BCV en tiempo real, permitiendo ver las cifras en $ USD y en Bolívares (Bs.)."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "¿Cómo ayuda Capybaras Digitales a automatizar la atención en WhatsApp?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Capybaras Digitales implementa agentes inteligentes con IA y CRM multicanal para atender consultas las 24 horas del día, responder de inmediato fuera de horario y evitar la fuga de ventas en tu negocio."
-              }
-            }
-          ]
-        }
-      ]
-    }
-    </script>
+    @stack('head')
 </head>
 
 <body
@@ -158,7 +89,7 @@
                     Tarifas Meta Actualizadas
                 </span>
                 <a href="https://wa.me/584244582245?text=Hola%20Capybaras%20Digitales,%20estuve%20usando%20la%20calculadora%20de%20WhatsApp%20y%20quiero%20más%20información"
-                    target="_blank"
+                    target="_blank" rel="noopener noreferrer"
                     class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#835425] hover:bg-[#b07a45] text-white transition-all shadow-sm shadow-[#835425]/30">
                     <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
                         <path
@@ -202,7 +133,7 @@
                     </a>
                     <span class="text-[#d8ddd3]">·</span>
                     <a href="https://wa.me/584244582245?text=Hola%20Capybaras%20Digitales,%20quiero%20contactar%20con%20su%20equipo"
-                        target="_blank" class="text-[#835425] hover:text-[#b07a45] hover:underline transition-colors">
+                        target="_blank" rel="noopener noreferrer" class="text-[#835425] hover:text-[#b07a45] hover:underline transition-colors">
                         Contacto por WhatsApp
                     </a>
                 </div>

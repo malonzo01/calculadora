@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Log;
 class BcvExchangeService
 {
     protected const CACHE_KEY = 'bcv_exchange_rate_data';
+
     protected const CACHE_TTL_MINUTES = 60; // 1 hora
+
     protected const DEFAULT_FALLBACK_RATE = 920.00;
 
     /**
@@ -33,8 +35,7 @@ class BcvExchangeService
     {
         // 1. Intentar con DolarApi Oficial
         try {
-            $response = Http::withoutVerifying()
-                ->timeout(5)
+            $response = Http::timeout(5)
                 ->get('https://ve.dolarapi.com/v1/dolares/oficial');
 
             if ($response->successful()) {
@@ -52,13 +53,12 @@ class BcvExchangeService
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('Fallo consulta DolarApi BCV: ' . $e->getMessage());
+            Log::warning('Fallo consulta DolarApi BCV: '.$e->getMessage());
         }
 
         // 2. Fallback: Scraping directo a la web del Banco Central de Venezuela
         try {
-            $response = Http::withoutVerifying()
-                ->timeout(6)
+            $response = Http::timeout(6)
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
                 ])
@@ -84,7 +84,7 @@ class BcvExchangeService
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('Fallo scraping directo BCV: ' . $e->getMessage());
+            Log::warning('Fallo scraping directo BCV: '.$e->getMessage());
         }
 
         // 3. Fallback de seguridad si no hay conexión a internet

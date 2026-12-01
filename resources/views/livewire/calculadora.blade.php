@@ -1,41 +1,63 @@
 <?php
 
-use Livewire\Volt\Component;
 use App\Models\Simulacion;
 use App\Services\BcvExchangeService;
-use Illuminate\Support\Str;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Js;
+use Illuminate\Support\Str;
+use Livewire\Volt\Component;
 
-new class extends Component {
+new class extends Component
+{
     // Parámetros principales (Moneda base USD)
     public int $convDia = 30;
+
     public int $msjPorConv = 3;
+
     public int $personas = 1;
+
     public float $horasDia = 4.0;
+
     public float $ticketUSD = 35.0;
+
     public int $sinResponder = 30;
 
     // Supuestos avanzados y Tasa BCV
     public float $costoHoraUSD = 4.5; // Costo por hora en USD
+
     public int $msjMarketing = 0;
+
     public float $conversion = 8.0;
+
     public float $tasaBCV = 920.0;
+
     public string $fuenteBCV = '';
+
     public string $actualizadoBCV = '';
 
     // Modales y estados
     public ?string $s = null;
+
     public bool $showLeadModal = false;
+
     public bool $isDownloading = false;
+
     public bool $guardadoExitoso = false;
+
     public bool $tasaActualizadaFeedback = false;
+
     public ?string $savedUuid = null;
+
     public ?string $activePreset = null;
 
     // Datos del Lead
     public string $nombre = '';
+
     public string $email = '';
+
     public string $whatsapp = '';
+
     public string $empresa = '';
 
     public function mount(?string $s = null): void
@@ -45,7 +67,7 @@ new class extends Component {
 
         // Cargar simulación existente si viene en URL (?s=uuid) o prop
         $uuid = $s ?: $this->s ?: request()->query('s');
-        if ($uuid) {
+        if (is_string($uuid) && Str::isUuid($uuid)) {
             $sim = Simulacion::where('uuid', $uuid)->first();
             if ($sim) {
                 $this->convDia = $sim->conv_dia;
@@ -63,7 +85,7 @@ new class extends Component {
         } else {
             // Permitir precargar preset desde URL (ej: ?preset=dental o ?sector=dental)
             $presetParam = request()->query('preset') ?: request()->query('sector');
-            if ($presetParam) {
+            if (is_string($presetParam) && $presetParam !== '') {
                 $this->aplicarPreset($presetParam);
             }
         }
@@ -83,6 +105,15 @@ new class extends Component {
 
     public function refrescarTasaBCV(): void
     {
+        $ip = (string) request()->ip();
+        if (RateLimiter::tooManyAttempts('bcv-refresh:'.$ip, 10)) {
+            $seconds = RateLimiter::availableIn('bcv-refresh:'.$ip);
+            session()->flash('error', "Demasiadas consultas a la tasa BCV. Espera {$seconds} segundos.");
+
+            return;
+        }
+        RateLimiter::hit('bcv-refresh:'.$ip, 60);
+
         $this->cargarTasaBCV(true);
     }
 
@@ -100,27 +131,63 @@ new class extends Component {
         };
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function calcular(): array
     {
         return Simulacion::calcularMetricas([
-            'conv_dia' => $this->convDia,
-            'msj_por_conv' => $this->msjPorConv,
-            'personas' => $this->personas,
-            'horas_dia' => $this->horasDia,
-            'ticket_usd' => $this->ticketUSD,
-            'costo_hora_usd' => $this->costoHoraUSD,
-            'sin_responder' => $this->sinResponder,
-            'msj_marketing' => $this->msjMarketing,
-            'conversion' => $this->conversion,
-            'tasa_bcv' => $this->tasaBCV,
+            'conv_dia' => max(1, min(10000, $this->convDia)),
+            'msj_por_conv' => max(1, min(100, $this->msjPorConv)),
+            'personas' => max(0, min(500, $this->personas)),
+            'horas_dia' => max(0.0, min(24.0, $this->horasDia)),
+            'ticket_usd' => max(0.0, min(1000000.0, $this->ticketUSD)),
+            'costo_hora_usd' => max(0.0, min(10000.0, $this->costoHoraUSD)),
+            'sin_responder' => max(0, min(100, $this->sinResponder)),
+            'msj_marketing' => max(0, min(10000000, $this->msjMarketing)),
+            'conversion' => max(0.0, min(100.0, $this->conversion)),
+            'tasa_bcv' => max(0.01, min(100000000.0, $this->tasaBCV)),
         ]);
     }
 
-    public function guardarSimulacion(): void
+    /**
+     * @return array<string, list<string>>
+     */
+    protected function simulationRules(): array
     {
-        $metricas = $this->calcular();
+        return [
+            'convDia' => ['required', 'integer', 'min:1', 'max:10000'],
+            'msjPorConv' => ['required', 'integer', 'min:1', 'max:100'],
+            'personas' => ['required', 'integer', 'min:0', 'max:500'],
+            'horasDia' => ['required', 'numeric', 'min:0', 'max:24'],
+            'ticketUSD' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'costoHoraUSD' => ['required', 'numeric', 'min:0', 'max:10000'],
+            'sinResponder' => ['required', 'integer', 'min:0', 'max:100'],
+            'msjMarketing' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'conversion' => ['required', 'numeric', 'min:0', 'max:100'],
+            'tasaBCV' => ['required', 'numeric', 'min:0.01', 'max:100000000'],
+        ];
+    }
 
-        $sim = Simulacion::create([
+    /**
+     * @return array<string, list<string>>
+     */
+    protected function leadRules(): array
+    {
+        return [
+            'nombre' => ['nullable', 'string', 'max:120'],
+            'empresa' => ['nullable', 'string', 'max:120'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s().]*$/'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $metricas
+     */
+    protected function crearRegistroSimulacion(array $metricas, bool $conDescarga = false): Simulacion
+    {
+        return Simulacion::create([
             'uuid' => (string) Str::uuid(),
             'conv_dia' => $this->convDia,
             'msj_por_conv' => $this->msjPorConv,
@@ -132,14 +199,33 @@ new class extends Component {
             'msj_marketing' => $this->msjMarketing,
             'conversion' => $this->conversion,
             'tasa_bcv' => $this->tasaBCV,
-            'nombre' => $this->nombre ?: null,
-            'email' => $this->email ?: null,
-            'whatsapp' => $this->whatsapp ?: null,
-            'empresa' => $this->empresa ?: null,
+            'nombre' => trim($this->nombre) !== '' ? trim($this->nombre) : null,
+            'email' => trim($this->email) !== '' ? trim($this->email) : null,
+            'whatsapp' => trim($this->whatsapp) !== '' ? trim($this->whatsapp) : null,
+            'empresa' => trim($this->empresa) !== '' ? trim($this->empresa) : null,
             'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
+            'user_agent' => Str::limit((string) request()->userAgent(), 500, ''),
+            'informe_descargado_at' => $conDescarga ? now() : null,
             ...$metricas,
         ]);
+    }
+
+    public function guardarSimulacion(): void
+    {
+        $ip = (string) request()->ip();
+        if (RateLimiter::tooManyAttempts('sim-save:'.$ip, 15)) {
+            $seconds = RateLimiter::availableIn('sim-save:'.$ip);
+            $this->guardadoExitoso = false;
+            session()->flash('error', "Demasiadas simulaciones guardadas. Por favor espera {$seconds} segundos.");
+
+            return;
+        }
+        RateLimiter::hit('sim-save:'.$ip, 60);
+
+        $this->validate($this->simulationRules());
+
+        $metricas = $this->calcular();
+        $sim = $this->crearRegistroSimulacion($metricas);
 
         $this->savedUuid = $sim->uuid;
         $this->guardadoExitoso = true;
@@ -147,6 +233,7 @@ new class extends Component {
 
     public function abrirModalDescarga(): void
     {
+        $this->resetValidation();
         $this->showLeadModal = true;
     }
 
@@ -157,41 +244,22 @@ new class extends Component {
 
     public function descargarPdf()
     {
-        $ip = request()->ip();
-        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts('pdf-dl:' . $ip, 8)) {
-            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn('pdf-dl:' . $ip);
+        $ip = (string) request()->ip();
+        if (RateLimiter::tooManyAttempts('pdf-dl:'.$ip, 8)) {
+            $seconds = RateLimiter::availableIn('pdf-dl:'.$ip);
             session()->flash('error', "Demasiadas descargas solicitadas. Por favor espera {$seconds} segundos.");
-            return;
+
+            return null;
         }
-        \Illuminate\Support\Facades\RateLimiter::hit('pdf-dl:' . $ip, 60);
+        RateLimiter::hit('pdf-dl:'.$ip, 60);
 
         $this->validate([
-            'email' => 'nullable|email',
+            ...$this->simulationRules(),
+            ...$this->leadRules(),
         ]);
 
         $metricas = $this->calcular();
-
-        $sim = Simulacion::create([
-            'uuid' => (string) Str::uuid(),
-            'conv_dia' => $this->convDia,
-            'msj_por_conv' => $this->msjPorConv,
-            'personas' => $this->personas,
-            'horas_dia' => $this->horasDia,
-            'ticket_usd' => $this->ticketUSD,
-            'costo_hora_usd' => $this->costoHoraUSD,
-            'sin_responder' => $this->sinResponder,
-            'msj_marketing' => $this->msjMarketing,
-            'conversion' => $this->conversion,
-            'tasa_bcv' => $this->tasaBCV,
-            'nombre' => $this->nombre ?: null,
-            'email' => $this->email ?: null,
-            'whatsapp' => $this->whatsapp ?: null,
-            'empresa' => $this->empresa ?: null,
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
-            'informe_descargado_at' => now(),
-            ...$metricas,
-        ]);
+        $sim = $this->crearRegistroSimulacion($metricas, true);
 
         $this->savedUuid = $sim->uuid;
         $this->showLeadModal = false;
@@ -201,11 +269,14 @@ new class extends Component {
             'metricas' => $metricas,
         ]);
 
-        return response()->streamDownload(function () use ($pdf, $sim) {
+        return response()->streamDownload(function () use ($pdf) {
             echo $pdf->output();
         }, "Informe-WhatsApp-Capybaras-Digitales-{$sim->uuid}.pdf");
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function with(): array
     {
         return [
@@ -214,6 +285,87 @@ new class extends Component {
     }
 };
 ?>
+
+@push('head')
+@php
+    $calculatorUrl = route('calculadora.home');
+    $schemaGraph = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'WebApplication',
+                '@id' => $calculatorUrl.'#webapp',
+                'name' => 'Calculadora de Costos WhatsApp API & Retorno Financiero',
+                'url' => $calculatorUrl,
+                'inLanguage' => 'es-VE',
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'All',
+                'dateModified' => '2026-12-01',
+                'offers' => [
+                    '@type' => 'Offer',
+                    'price' => '0',
+                    'priceCurrency' => 'USD',
+                ],
+                'description' => 'Herramienta online para estimar costos de WhatsApp Cloud API oficial de Meta en USD y Bolívares con tasa oficial del Banco Central de Venezuela (BCV), costo laboral y retorno de inversión.',
+            ],
+            [
+                '@type' => 'LocalBusiness',
+                '@id' => $calculatorUrl.'#organization',
+                'name' => 'Capybaras Digitales C.A.',
+                'url' => 'https://capybarasdigitales.com',
+                'logo' => asset('images/logo.png'),
+                'image' => asset('images/logo.png'),
+                'description' => 'Agencia especializada en Marketing Digital, Desarrollo Web y Automatización con Inteligencia Artificial y WhatsApp en Venezuela.',
+                'telephone' => '+584244582245',
+                'sameAs' => [
+                    'https://capybarasdigitales.com',
+                    'https://crm.capybarasdigitales.com',
+                ],
+                'address' => [
+                    '@type' => 'PostalAddress',
+                    'addressCountry' => 'VE',
+                    'addressLocality' => 'Caracas',
+                ],
+                'areaServed' => [
+                    ['@type' => 'Country', 'name' => 'Venezuela'],
+                    ['@type' => 'Continent', 'name' => 'Latin America'],
+                ],
+            ],
+            [
+                '@type' => 'FAQPage',
+                '@id' => $calculatorUrl.'#faq',
+                'mainEntity' => [
+                    [
+                        '@type' => 'Question',
+                        'name' => '¿Cuánto cuesta realmente enviar mensajes por WhatsApp Cloud API en Venezuela?',
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => 'Meta ofrece 1.000 mensajes de servicio gratuitos cada mes para todas las empresas con WhatsApp Cloud API oficial. Si superas esa cuota, los mensajes de servicio adicionales tienen un costo de USD $0,026 cada uno, y los mensajes de marketing saliente cuestan USD $0,0618. En Venezuela, estos montos se cancelan al cambio oficial del Banco Central de Venezuela (BCV) con tarjeta internacional o método de pago habilitado en Meta Business Suite.',
+                        ],
+                    ],
+                    [
+                        '@type' => 'Question',
+                        'name' => '¿Cómo se actualiza la tasa del Banco Central de Venezuela (BCV)?',
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => 'La calculadora de Capybaras Digitales consulta de manera automatizada la cotización oficial del BCV en tiempo real a través de APIs financieras y sincronización directa con el portal del Banco Central, garantizando que siempre veas los montos equivalentes exactos en Bolívares (Bs.).',
+                        ],
+                    ],
+                    [
+                        '@type' => 'Question',
+                        'name' => '¿Por qué atender a mano cuesta más que automatizar con Capybaras Digitales?',
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => 'Cuando atiendes manualmente, pagas horas de personal que no alcanzan a responder de noche o en fines de semana, perdiendo hasta un 30% o 40% de tus ventas potenciales. La automatización con IA y agentes de WhatsApp de Capybaras Digitales atiende al instante 24/7, califica prospectos y agenda citas sin descanso.',
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($schemaGraph, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
 
 <div class="space-y-10">
 
@@ -674,7 +826,7 @@ new class extends Component {
                     </p>
                 </div>
             </div>
-            <a href="https://crm.capybarasdigitales.com/#demo" target="_blank"
+            <a href="https://crm.capybarasdigitales.com/#demo" target="_blank" rel="noopener noreferrer"
                 style="background-color: #2dd4bf; color: #042f2e;" 
                 class="w-full md:w-auto px-6 py-3.5 rounded-xl font-black text-xs sm:text-sm text-center transition-all shadow-md shrink-0 flex items-center justify-center gap-2 hover:opacity-90">
                 <span>Ver Demo de CapyDental</span>
@@ -693,6 +845,12 @@ new class extends Component {
             servicio. No te los cobra: simplemente no los envía.
         </div>
     </div>
+
+    @if (session('error'))
+        <div class="max-w-2xl mx-auto rounded-2xl p-4 bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm font-semibold text-center">
+            {{ session('error') }}
+        </div>
+    @endif
 
     <!-- Barra de Acciones Principales -->
     <section class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
@@ -715,7 +873,7 @@ new class extends Component {
         </button>
 
         <a href="https://wa.me/584244582245?text=Hola%20Capybaras%20Digitales!%20Hice%20mi%20cálculo%20en%20USD:%20Atiendo%20{{ $convDia }}%20conversaciones/día%20y%20se%20me%20escapan%20${{ number_format($metricas['escape_usd'], 2) }}%20USD%20(Bs.%20{{ number_format($metricas['escape_bs'], 2, ',', '.') }}).%20Quiero%20automatizar%20mi%20negocio."
-            target="_blank"
+            target="_blank" rel="noopener noreferrer"
             class="w-full sm:w-auto px-6 py-4 rounded-2xl font-bold text-sm bg-[#835425] hover:bg-[#b07a45] text-white shadow-md shadow-[#835425]/20 transition-all flex items-center justify-center gap-2">
             <span>🦫 Que lo miremos juntos</span>
         </a>
@@ -727,19 +885,21 @@ new class extends Component {
             class="max-w-xl mx-auto p-4 rounded-2xl bg-[#e8f1dc] border border-[#dce6d1] text-xs text-[#33521c] flex items-center justify-between gap-3">
             <div>
                 <strong>Simulación guardada:</strong> Podés compartir este cálculo con tu equipo mediante este link:
-                <span class="font-mono block text-[11px] text-[#4a6b32] mt-0.5">{{ url('/?s=' . $savedUuid) }}</span>
+                <span class="font-mono block text-[11px] text-[#4a6b32] mt-0.5">{{ route('calculadora.home', ['s' => $savedUuid]) }}</span>
             </div>
-            <button type="button"
-                onclick="navigator.clipboard.writeText('{{ url('/?s=' . $savedUuid) }}'); alert('Enlace copiado al portapapeles');"
+            <button type="button" x-data="{ copied: false }"
+                @click="navigator.clipboard.writeText({{ Js::from(route('calculadora.home', ['s' => $savedUuid])) }}); copied = true; setTimeout(() => copied = false, 2000)"
                 class="px-3 py-1.5 rounded-lg bg-[#33521c] text-white font-bold text-xs hover:bg-[#4a6b32] transition-colors whitespace-nowrap cursor-pointer">
-                Copiar Link
+                <span x-show="!copied">Copiar Link</span>
+                <span x-show="copied" x-cloak>✓ Copiado</span>
             </button>
         </div>
     @endif
 
     <p class="text-center text-xs text-[#525b4d]/75 max-w-xl mx-auto">
-        Tarifas oficiales Meta WhatsApp Cloud API en USD con conversión automática a Bolívares según la tasa del Banco
-        Central de Venezuela (BCV).
+        Tarifas oficiales Meta WhatsApp Cloud API en USD con conversión automática a Bolívares según la tasa del <a
+            href="https://www.bcv.org.ve" target="_blank" rel="noopener noreferrer"
+            class="underline hover:text-[#33521c]">Banco Central de Venezuela (BCV)</a>.
     </p>
 
     <!-- Sección de Preguntas Frecuentes (SEO & GEO Optimizado para Venezuela y LatAm) -->
@@ -823,28 +983,38 @@ new class extends Component {
                 </div>
 
                 <form wire:submit.prevent="descargarPdf" class="space-y-4">
+                    @if (session('error'))
+                        <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
+                            {{ session('error') }}
+                        </div>
+                    @endif
+
                     <div>
                         <label class="block text-xs font-bold text-[#525b4d] mb-1">Nombre completo</label>
-                        <input type="text" wire:model="nombre" placeholder="Ej: Juan Pérez"
+                        <input type="text" wire:model="nombre" maxlength="120" placeholder="Ej: Juan Pérez"
                             class="w-full px-4 py-2.5 bg-[#FDFBF7] border border-[#d8ddd3] rounded-xl text-sm focus:ring-2 focus:ring-[#33521c] focus:outline-hidden">
+                        @error('nombre') <span class="text-[11px] text-red-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-[#525b4d] mb-1">Empresa / Negocio</label>
-                        <input type="text" wire:model="empresa" placeholder="Ej: Distribuidora Norte"
+                        <input type="text" wire:model="empresa" maxlength="120" placeholder="Ej: Distribuidora Norte"
                             class="w-full px-4 py-2.5 bg-[#FDFBF7] border border-[#d8ddd3] rounded-xl text-sm focus:ring-2 focus:ring-[#33521c] focus:outline-hidden">
+                        @error('empresa') <span class="text-[11px] text-red-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-[#525b4d] mb-1">Email</label>
-                        <input type="email" wire:model="email" placeholder="juan@empresa.com"
+                        <input type="email" wire:model="email" maxlength="150" placeholder="juan@empresa.com"
                             class="w-full px-4 py-2.5 bg-[#FDFBF7] border border-[#d8ddd3] rounded-xl text-sm focus:ring-2 focus:ring-[#33521c] focus:outline-hidden">
+                        @error('email') <span class="text-[11px] text-red-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-[#525b4d] mb-1">WhatsApp de contacto</label>
-                        <input type="text" wire:model="whatsapp" placeholder="+58 412 1234567"
+                        <input type="text" wire:model="whatsapp" maxlength="30" placeholder="+58 412 1234567"
                             class="w-full px-4 py-2.5 bg-[#FDFBF7] border border-[#d8ddd3] rounded-xl text-sm focus:ring-2 focus:ring-[#33521c] focus:outline-hidden">
+                        @error('whatsapp') <span class="text-[11px] text-red-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="pt-2">

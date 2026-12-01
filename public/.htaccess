@@ -5,6 +5,15 @@
 
     RewriteEngine On
 
+    # Bloquear acceso directo a archivos ocultos, backups o dumps dentro de /public
+    RewriteRule ^(\.env.*|\.git.*|.*\.zip|.*\.sql|.*\.bak)$ - [F,L,NC]
+
+    # Forzar HTTPS en producción (omitiendo entornos locales)
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

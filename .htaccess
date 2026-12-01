@@ -1,8 +1,9 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Bloquear acceso a archivos sensibles
-    RewriteRule ^(\.env|\.git|composer\.(json|lock)|package\.(json|lock)) - [F,L,NC]
+    # Bloquear acceso a archivos sensibles y directorios internos
+    RewriteRule ^(\.env.*|\.git.*|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|.*\.sql|.*\.zip|.*\.md)$ - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)(/.*)?$ - [F,L,NC]
 
     # Redirigir todas las peticiones a la carpeta /public
     RewriteCond %{REQUEST_URI} !^/public/
