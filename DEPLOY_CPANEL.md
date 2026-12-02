@@ -64,14 +64,14 @@ Asegúrate de que las siguientes carpetas tengan permisos de escritura **`775`**
 
 ---
 
-### Paso E: Optimización Final de Laravel (Vía Terminal de cPanel o SSH)
-Si tienes acceso a la Terminal de cPanel, ejecuta:
-```bash
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-```
-*(Si no tienes terminal, no te preocupes: la aplicación funcionará de igual manera de forma automática).*
+### Paso E: Adecuación y Optimización en cPanel (Sin Terminal / Sin SSH)
+Si tu cPanel no cuenta con Terminal/SSH, usa la ruta segura de adecuación integrada:
+1. En tu archivo `.env` de cPanel, asigna un token secreto aleatorio de al menos 16 caracteres en `DEPLOY_SETUP_TOKEN=tu_token_aleatorio_largo`.
+2. Abre en tu navegador: `https://calculadora.capybarasdigitales.com/_cpanel-setup`.
+3. Ingresa el token, marca las tareas necesarias (`Limpiar cachés previas`, `Generar APP_KEY`, `Ejecutar migraciones`, `Cachear producción` y `Desactivar esta ruta al finalizar`) y haz clic en **Ejecutar adecuación**.
+4. Verifica que `DEPLOY_SETUP_TOKEN=` quede vacío en `.env` al finalizar (en ese estado `/_cpanel-setup` responderá `404`).
+
+*(Si sí tienes acceso por SSH, puedes ejecutar `php artisan migrate --force`, `php artisan config:cache`, `php artisan route:cache` y `php artisan view:cache` directamente).*
 
 ---
 

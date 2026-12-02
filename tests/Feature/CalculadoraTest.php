@@ -185,6 +185,40 @@ class CalculadoraTest extends TestCase
         $robots = file_get_contents(public_path('robots.txt'));
         $this->assertIsString($robots);
         $this->assertStringNotContainsString('Disallow: /build/', $robots);
+        $this->assertStringContainsString('Disallow: /_cpanel-setup', $robots);
         $this->assertStringContainsString('https://calculadora.capybarasdigitales.com/sitemap.xml', $robots);
+    }
+
+    public function test_ruta_adecuacion_cpanel_requiere_token_y_aplica_rate_limiting(): void
+    {
+        config(['app.deploy_setup_token' => '']);
+        $this->get('/_cpanel-setup')->assertStatus(404);
+        $this->post('/_cpanel-setup', ['token' => 'cualquiera'])->assertStatus(404);
+
+        config(['app.deploy_setup_token' => 'corto']);
+        $this->get('/_cpanel-setup')->assertStatus(404);
+
+        $validToken = 'cpanel_setup_token_seguro_2026';
+        config(['app.deploy_setup_token' => $validToken]);
+        RateLimiter::clear('cpanel-setup:127.0.0.1');
+
+        $this->get('/_cpanel-setup')
+            ->assertStatus(200)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/_cpanel-setup', ['token' => 'token-invalido'])->assertStatus(403);
+        }
+
+        $this->post('/_cpanel-setup', ['token' => 'token-invalido'])->assertStatus(429);
+
+        RateLimiter::clear('cpanel-setup:127.0.0.1');
+
+        $this->post('/_cpanel-setup', [
+            'token' => $validToken,
+            'actions' => ['clear_cache'],
+        ])
+            ->assertStatus(200)
+            ->assertSee('Limpiar cachés y vistas compiladas');
     }
 }

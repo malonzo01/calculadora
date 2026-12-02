@@ -6,6 +6,7 @@ User-agent: Bingbot
 User-agent: DuckDuckBot
 Allow: /
 Disallow: /livewire/
+Disallow: /_cpanel-setup
 
 # Motores de Inteligencia Artificial (GEO)
 User-agent: GPTBot
@@ -19,6 +20,7 @@ Allow: /llms.txt
 User-agent: *
 Allow: /
 Disallow: /livewire/
+Disallow: /_cpanel-setup
 
 # Sitemap Oficial
 Sitemap: https://calculadora.capybarasdigitales.com/sitemap.xml

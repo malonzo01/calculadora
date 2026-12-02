@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'deploy_setup_token' => env('DEPLOY_SETUP_TOKEN', ''),
+
 ];
